@@ -1,3 +1,4 @@
+#include "plugin_ws_compat.h"
 /*
  * WS-PluginManager — Wireshark Plugin Manager
  *
@@ -18,7 +19,7 @@
  * with the user's plugin install. */
 static char *profiles_file_path(void)
 {
-    const char *base = get_plugins_pers_dir();
+    const char *base = plugin_get_plugins_pers_dir();
     if (!base) return g_strdup("ws_pluginmgr_profiles.ini");
     return g_build_filename(base, "ws_pluginmgr_profiles.ini", NULL);
 }

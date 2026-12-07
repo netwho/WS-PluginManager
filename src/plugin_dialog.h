@@ -18,11 +18,12 @@
 #include <QComboBox>
 #include <QEvent>
 
-extern "C" {
+/* These headers declare their own extern "C" after including <glib.h>.
+ * Do not wrap them in extern "C" here: on Windows glib's gwin32.h declares
+ * C++ templates, which MSVC rejects inside a C-linkage block (C2894). */
 #include "plugin_scanner.h"
 #include "plugin_actions.h"
 #include "plugin_profiles.h"
-}
 
 class PluginDialog : public QDialog
 {

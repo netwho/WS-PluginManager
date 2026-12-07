@@ -1,3 +1,4 @@
+#include "plugin_ws_compat.h"
 /*
  * WS-PluginManager — Wireshark Plugin Manager
  *
@@ -64,7 +65,7 @@ void plugin_scanner_free_all(GPtrArray *plugins)
 
 const char *plugin_scanner_get_user_dir(void)
 {
-    return get_plugins_pers_dir();
+    return plugin_get_plugins_pers_dir();
 }
 
 /* ------------------------------------------------------------------ */
@@ -262,6 +263,9 @@ static void desc_cb(const char *name, const char *version,
             AFLAG(WS_PLUGIN_DESC_CODEC,        "codec")
             AFLAG(WS_PLUGIN_DESC_DFILTER,      "dfilter")
             AFLAG(WS_PLUGIN_DESC_EPAN,         "epan")
+#ifdef WS_PLUGIN_DESC_UI
+            AFLAG(WS_PLUGIN_DESC_UI,           "ui")   /* Wireshark 5.x UI plugins */
+#endif
 #undef AFLAG
             e->type_flags = g_string_free(s, FALSE);
         }
@@ -312,13 +316,13 @@ GPtrArray *plugin_scanner_scan(void)
      * Scanning the base (not the versioned variant) catches both
      * "4-6" and "4.6" subdir formats in one pass.
      */
-    scan_dir_recursive(get_plugins_pers_dir(), PLUGIN_DIR_USER, result, seen, 2);
+    scan_dir_recursive(plugin_get_plugins_pers_dir(), PLUGIN_DIR_USER, result, seen, 2);
 
 #ifdef __APPLE__
     /*
      * macOS Wireshark installers also drop plugins into the Application
      * Support directory which is separate from the XDG-compatible path
-     * returned by get_plugins_pers_dir().  Check it explicitly.
+     * returned by plugin_get_plugins_pers_dir().  Check it explicitly.
      */
     {
         char *mac_path = g_build_filename(g_get_home_dir(),
@@ -330,7 +334,7 @@ GPtrArray *plugin_scanner_scan(void)
 #endif
 
     /* System (read-only) plugin dir. */
-    scan_dir_recursive(get_plugins_dir(), PLUGIN_DIR_SYSTEM, result, seen, 2);
+    scan_dir_recursive(plugin_get_plugins_dir(), PLUGIN_DIR_SYSTEM, result, seen, 2);
 
     g_hash_table_destroy(seen);
 

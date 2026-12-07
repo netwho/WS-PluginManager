@@ -3,15 +3,16 @@
 # =============================================================================
 #
 # Supports:
-#   - Installing v.1.0.1 (current release)
+#   - Installing v.1.0.2 (current release)
 #   - Detecting an already-installed version
 #   - Upgrading and uninstalling
 #
-# Requires Wireshark 4.6.x (Windows binary is built against WS 4.6.x).
+# Requires Wireshark 4.6.x or 5.0.x (one binary per series).
 #
 # Plugin directory:
-#   Personal:  %APPDATA%\Wireshark\plugins\<version>\epan\
-#   System:    C:\Program Files\Wireshark\plugins\<version>\epan\
+#   Personal:  %APPDATA%\Wireshark\plugins\<version>\<type>\
+#   System:    C:\Program Files\Wireshark\plugins\<version>\<type>\
+#   <type> is "epan" on Wireshark 4.x and "ui" on Wireshark 5.x (UI plugin).
 #
 # Usage:
 #   Run install.bat   (recommended -- keeps the window open)
@@ -22,13 +23,13 @@ $ErrorActionPreference = "Stop"
 
 $ScriptDir      = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PluginName     = "ws_pluginmgr.dll"
-$CurrentVersion = "1.0.1"
+$CurrentVersion = "1.0.2"
 
 Write-Host ""
 Write-Host "===========================================================" -ForegroundColor Cyan
 Write-Host "      WS-PluginManager Installer for Windows               " -ForegroundColor Cyan
 Write-Host "      x86_64 (64-bit Intel/AMD)                            " -ForegroundColor Cyan
-Write-Host "      v.1.0.1  --  requires Wireshark 4.6.x               " -ForegroundColor Cyan
+Write-Host "      v.1.0.2  --  Wireshark 4.6.x / 5.0.x                " -ForegroundColor Cyan
 Write-Host "===========================================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -89,19 +90,21 @@ if ($vcFound) {
 # --- Verify plugin binary ---
 Write-Host ""
 Write-Host "  Plugin binary in this installer:"
-$PluginFile = Join-Path $ScriptDir "v.$CurrentVersion\$PluginName"
-$binaryOk = $false
-if (Test-Path $PluginFile) {
-    $sz = [math]::Round((Get-Item $PluginFile).Length / 1KB)
-    Write-Host "    v.$CurrentVersion\$PluginName : " -NoNewline; Write-Host "[FOUND]  ($sz KB)" -ForegroundColor Green
-    $binaryOk = $true
-} else {
-    Write-Host "    v.$CurrentVersion\$PluginName : " -NoNewline; Write-Host "[MISSING]" -ForegroundColor Yellow
+$binFolder = Join-Path $ScriptDir "v.$CurrentVersion"
+$anyBinary = $false
+foreach ($b in @($PluginName, "ws_pluginmgr-ws50.dll")) {
+    $f = Join-Path $binFolder $b
+    if (Test-Path $f) {
+        $sz = [math]::Round((Get-Item $f).Length / 1KB)
+        Write-Host "    v.$CurrentVersion\$b : " -NoNewline; Write-Host "[FOUND]  ($sz KB)" -ForegroundColor Green
+        $anyBinary = $true
+    } else {
+        Write-Host "    v.$CurrentVersion\$b : " -NoNewline; Write-Host "[MISSING]" -ForegroundColor Yellow
+    }
 }
-
-if (-not $binaryOk) {
+if (-not $anyBinary) {
     Write-Host ""
-    Write-Host "  Error: Plugin binary not found in this installer package." -ForegroundColor Red
+    Write-Host "  Error: Plugin binaries are missing from this installer package." -ForegroundColor Red
     Read-Host "  Press Enter to exit"; exit 1
 }
 
@@ -162,15 +165,23 @@ if (-not $WsVersion) {
 $WsMajor = $WsVersion.Split('.')[0]
 $WsMinor = $WsVersion.Split('.')[1]
 
-if ($WsMajor -ne "4" -or $WsMinor -ne "6") {
+# Wireshark 5.x loads menu plugins as UI plugins from <version>\ui; 4.x from <version>\epan.
+if ([int]$WsMajor -ge 5) { $PluginKind = "ui";   $OtherKind = "epan"; $BinName = "ws_pluginmgr-ws50.dll" }
+else                     { $PluginKind = "epan"; $OtherKind = "ui";   $BinName = $PluginName }
+if ("$WsMajor.$WsMinor" -ne "4.6" -and "$WsMajor.$WsMinor" -ne "5.0") {
     Write-Host ""
-    Write-Host "  [WARN] This binary was built against Wireshark 4.6.x." -ForegroundColor Yellow
+    Write-Host "  [WARN] The binaries are built against Wireshark 4.6.x and 5.0.x." -ForegroundColor Yellow
     Write-Host "         Your version: $WsVersion -- the plugin may fail to load." -ForegroundColor Yellow
     $force = Read-Host "  Install anyway? [y/N]"
     if ($force -ne "y" -and $force -ne "Y") {
         Write-Host "Installation cancelled."
         Read-Host "Press Enter to exit"; exit 1
     }
+}
+$PluginFile = Join-Path $ScriptDir "v.$CurrentVersion\$BinName"
+if (-not (Test-Path $PluginFile)) {
+    Write-Host "  Error: Binary not found: $PluginFile" -ForegroundColor Red
+    Read-Host "  Press Enter to exit"; exit 1
 }
 
 # --- Determine plugin directory ---
@@ -202,8 +213,8 @@ if ($foundPathId) {
     Write-Host $PluginPathId -ForegroundColor Yellow
 }
 
-$PersonalPluginDir = "$env:APPDATA\Wireshark\plugins\$PluginPathId\epan"
-$SystemPluginDir   = if ($WiresharkPath) { "$WiresharkPath\plugins\$PluginPathId\epan" } else { $null }
+$PersonalPluginDir = "$env:APPDATA\Wireshark\plugins\$PluginPathId\$PluginKind"
+$SystemPluginDir   = if ($WiresharkPath) { "$WiresharkPath\plugins\$PluginPathId\$PluginKind" } else { $null }
 
 # --- Detect currently installed version ---
 Write-Host ""
@@ -211,7 +222,7 @@ Write-Host "  Checking for existing WS-PluginManager installation:"
 $InstalledVersion = $null
 $InstalledPath    = $null
 
-foreach ($dir in (@($PersonalPluginDir, "$env:LOCALAPPDATA\Wireshark\plugins\$PluginPathId\epan", $SystemPluginDir) | Where-Object { $_ })) {
+foreach ($dir in (@($PersonalPluginDir, "$env:LOCALAPPDATA\Wireshark\plugins\$PluginPathId\$PluginKind", $SystemPluginDir) | Where-Object { $_ })) {
     $candidate = "$dir\$PluginName"
     if (Test-Path $candidate) {
         Write-Host "    $($candidate) : " -NoNewline; Write-Host "[FOUND]" -ForegroundColor Green
@@ -244,8 +255,7 @@ if ($vcFound) { Write-Host "OK ($vcVersion)" -ForegroundColor Green } else { Wri
 Write-Host "  Wireshark       : " -NoNewline
 if ($WiresharkPath) { Write-Host "Found at $WiresharkPath" -ForegroundColor Green } else { Write-Host "Not found in standard locations" -ForegroundColor Yellow }
 Write-Host "  Wireshark ver   : " -NoNewline; Write-Host "$WsVersion  (plugin API: $PluginPathId)" -ForegroundColor Cyan
-Write-Host "  v.1.0.1 binary  : " -NoNewline
-if ($binaryOk) { Write-Host "present" -ForegroundColor Green } else { Write-Host "not available" -ForegroundColor Yellow }
+Write-Host "  Plugin binary   : v.$CurrentVersion\$BinName" -ForegroundColor Green
 Write-Host "  Installed now   : " -NoNewline
 if ($InstalledVersion) { Write-Host "v.$InstalledVersion  at $InstalledPath" -ForegroundColor Cyan } else { Write-Host "None" -ForegroundColor DarkGray }
 Write-Host "-----------------------------------------------------------" -ForegroundColor DarkGray
@@ -312,6 +322,18 @@ Write-Host "Installing to: $InstallDir" -ForegroundColor Cyan
 if (-not (Test-Path $InstallDir)) { New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null }
 Copy-Item $PluginFile "$InstallDir\$PluginName" -Force
 try { Unblock-File "$InstallDir\$PluginName" -ErrorAction SilentlyContinue } catch {}
+
+# --- Remove a copy in the wrong type folder (e.g. epan left over after upgrading to WS 5) ---
+foreach ($base in @("$env:APPDATA\Wireshark\plugins", "$env:LOCALAPPDATA\Wireshark\plugins")) {
+    $stray = "$base\$PluginPathId\$OtherKind\$PluginName"
+    if (Test-Path $stray) {
+        Write-Host ""
+        Write-Host "Found a copy in the wrong folder for Wireshark $($WsMajor).$($WsMinor):" -ForegroundColor Yellow
+        Write-Host "  $stray"
+        $rm = Read-Host "Remove it? [Y/n]"
+        if ($rm -ne "n" -and $rm -ne "N") { Remove-Item $stray -Force; Write-Host "  [OK] Removed" -ForegroundColor Green }
+    }
+}
 
 # --- Done ---
 if (Test-Path "$InstallDir\$PluginName") {

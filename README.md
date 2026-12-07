@@ -4,9 +4,9 @@
   <img src="WS-PluginManager.png" alt="WS-PluginManager Logo" width="256">
 </p>
 
-[![Version](https://img.shields.io/badge/version-1.0.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.2-blue.svg)](CHANGELOG.md)
 [![License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-blue.svg)](LICENSE)
-[![Wireshark](https://img.shields.io/badge/Wireshark-4.0.x%20%7C%204.2.x%20%7C%204.4.x%20%7C%204.6.x-1679A7.svg)](https://www.wireshark.org/)
+[![Wireshark](https://img.shields.io/badge/Wireshark-4.0.x%20%7C%204.2.x%20%7C%204.4.x%20%7C%204.6.x%20%7C%205.0.x-1679A7.svg)](https://www.wireshark.org/)
 [![macOS](https://img.shields.io/badge/macOS-Universal%20Binary-000000.svg?logo=apple)](installer/macos-universal/)
 [![Linux](https://img.shields.io/badge/Linux-x86__64-FCC624.svg?logo=linux&logoColor=black)](installer/linux-x86_64/)
 [![Windows](https://img.shields.io/badge/Windows-x86__64-0078D6.svg?logo=windows&logoColor=white)](installer/windows-x86_64/)
@@ -71,7 +71,7 @@ chmod +x install.sh
 ./install.sh
 ```
 
-Detects your Wireshark version and selects the matching binary automatically (WS 4.0.x through 4.6.x).
+Detects your Wireshark version and selects the matching binary automatically (WS 4.0.x through 5.0.x).
 
 ### Windows
 
@@ -80,17 +80,19 @@ cd installer\windows-x86_64
 install.bat
 ```
 
-Or open Command Prompt, `cd /d` to the `installer\windows-x86_64` folder, and run `install.bat`. Detects your Wireshark version, checks for the VC++ 2022 runtime, and offers install and uninstall. Requires Wireshark 4.6.x.
+Or open Command Prompt, `cd /d` to the `installer\windows-x86_64` folder, and run `install.bat`. Detects your Wireshark version, checks for the VC++ 2022 runtime, and offers install and uninstall. Requires Wireshark 4.6.x or 5.0.x.
 
 ### Manual install
 
-| Platform | Plugin file | Destination |
+| Platform | Wireshark 4.x | Wireshark 5.0 |
 |---|---|---|
-| **macOS** | `ws_pluginmgr.so` | `~/.local/lib/wireshark/plugins/<version>/epan/` |
-| **Linux** | `ws_pluginmgr-ws46.so` (rename to `ws_pluginmgr.so`) | `~/.local/lib/wireshark/plugins/<version>/epan/` |
-| **Windows** | `ws_pluginmgr.dll` | `%APPDATA%\Wireshark\plugins\<version>\epan\` |
+| **macOS** | `ws_pluginmgr.so` → `~/.local/lib/wireshark/plugins/<version>/epan/` | `ws_pluginmgr-ws50.so` → `.../5-0/ui/` |
+| **Linux** | `ws_pluginmgr-ws4N.so` → `~/.local/lib/wireshark/plugins/<version>/epan/` | `ws_pluginmgr-ws50.so` → `.../5.0/ui/` |
+| **Windows** | `ws_pluginmgr.dll` → `%APPDATA%\Wireshark\plugins\<version>\epan\` | `ws_pluginmgr-ws50.dll` → `...\5.0\ui\` |
 
-Where `<version>` matches your Wireshark install — for example `4-6` or `4.6`.
+Rename the file to `ws_pluginmgr.so` / `ws_pluginmgr.dll` in the destination. `<version>` matches your Wireshark install, for example `4-6` (macOS) or `4.6` (Linux, Windows).
+
+Wireshark 5.0 loads menu plugins as **UI plugins** from `<version>/ui`. Remove any old copy from `<version>/epan`; the installers offer to do this.
 
 After installation, restart Wireshark and open **Tools → Plugin Manager → Manage Plugins…**
 
@@ -100,12 +102,13 @@ After installation, restart Wireshark and open **Tools → Plugin Manager → Ma
 
 | Wireshark Version | macOS Universal | Windows x86_64 | Linux x86_64 |
 |---|---|---|---|
+| **5.0.x** | ✓ | ✓ | ✓ |
 | **4.6.x** | ✓ | ✓ | ✓ |
 | **4.4.x** | — | — | ✓ |
 | **4.2.x** | — | — | ✓ |
 | **4.0.x** | — | — | ✓ |
 
-> macOS and Windows binaries are built against Wireshark 4.6.x. Linux binaries are built separately for each supported minor version.
+> macOS and Windows binaries are built against Wireshark 4.6.x and 5.0.x. Linux binaries are built separately for each supported minor version.
 
 ---
 

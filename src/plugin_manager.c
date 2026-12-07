@@ -9,7 +9,7 @@
 #include "plugin_manager.h"
 #include "ui_bridge.h"
 #include <epan/proto.h>
-#include <epan/plugin_if.h>
+#include "plugin_ws_compat.h"
 #include <wsutil/wslog.h>
 
 #ifdef __APPLE__
@@ -37,7 +37,7 @@ static void pin_dso(void)
  * to detect which version is currently installed.
  * Keep in sync with set_module_info() in CMakeLists.txt.
  */
-const char ws_pluginmgr_version_tag[] = "ws_pluginmgr 1.0.1";
+const char ws_pluginmgr_version_tag[] = "ws_pluginmgr 1.0.2";
 
 static int proto_pluginmgr = -1;
 static ext_menu_t *pluginmgr_menu = NULL;
@@ -85,3 +85,13 @@ void proto_reg_handoff_ws_pluginmgr(void)
 {
     /* Nothing to hand off — this plugin adds UI only, no dissection. */
 }
+
+#if PLUGIN_WS_AT_LEAST(5, 0)
+/* Wireshark 5.x UI plugin entry point (found by make-plugin-reg.py, type plugin_ui).
+ * In 5.0 the menu / plugin_if API lives in libuiqt_plugin and only UI-type
+ * plugins get it; they are registered after epan_init(). */
+void uiqt_register_ws_pluginmgr(void)
+{
+    proto_register_ws_pluginmgr();
+}
+#endif

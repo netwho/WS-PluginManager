@@ -4,6 +4,23 @@ All notable changes to WS-PluginManager are documented here.
 
 ---
 
+## v.1.0.2 — 2026-12-07
+
+### Added
+- **Wireshark 5.0 support.** On 5.x the plugin builds and installs as a UI plugin (`plugins/<ver>/ui`), as Wireshark 5.0 requires for menu plugins. 4.x builds are unchanged.
+- The plugin list shows the type `ui` for Wireshark 5.x UI plugins.
+
+### Changed
+- One source builds against Wireshark 4.0 through 5.0. `plugin_ws_compat.h` covers the 5.0 plugin folder API, which takes an application prefix.
+- Installers (all platforms): pick the Wireshark 5.0 binary and the `ui` folder on 5.x, accept 4.6 and 5.0, and offer to remove a copy left in the wrong folder (`epan` on 5.x).
+
+### Fixed
+- macOS binaries now require macOS 14.4 or later, like Wireshark 4.6 / 5.0 itself. Earlier builds were stamped with the SDK version (macOS 26) and would not load on macOS 14 or 15.
+- Windows: fixed an MSVC build error (C2894) with newer glib: `plugin_dialog.h` no longer wraps headers that include `glib.h` in `extern "C"`.
+- Linux installer: the binary is now chosen by major and minor version. Before, Wireshark 5.0 would have been given the 4.0 build, and the plugin folder was matched on the minor version alone.
+
+---
+
 ## v.1.0.1 — 2026-05-25
 
 ### Fixed

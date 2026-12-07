@@ -4,16 +4,17 @@
 # =============================================================================
 #
 # Supports:
-#   - Installing v.1.0.1 (current release)
-#   - Auto-detecting Wireshark version (4.0.x, 4.2.x, 4.4.x, 4.6.x)
+#   - Installing v.1.0.2 (current release)
+#   - Auto-detecting Wireshark version (4.0.x, 4.2.x, 4.4.x, 4.6.x, 5.0.x)
 #   - Detecting an already-installed version
 #   - Upgrading and uninstalling
 #
 # Binaries (next to this script):
-#   v.1.0.1/ws_pluginmgr-ws40.so   Wireshark 4.0.x
-#   v.1.0.1/ws_pluginmgr-ws42.so   Wireshark 4.2.x
-#   v.1.0.1/ws_pluginmgr-ws44.so   Wireshark 4.4.x
-#   v.1.0.1/ws_pluginmgr-ws46.so   Wireshark 4.6.x
+#   v.1.0.2/ws_pluginmgr-ws40.so   Wireshark 4.0.x
+#   v.1.0.2/ws_pluginmgr-ws42.so   Wireshark 4.2.x
+#   v.1.0.2/ws_pluginmgr-ws44.so   Wireshark 4.4.x
+#   v.1.0.2/ws_pluginmgr-ws46.so   Wireshark 4.6.x
+#   v.1.0.2/ws_pluginmgr-ws50.so   Wireshark 5.0.x (UI plugin, installed to plugins/5.0/ui)
 #
 # Usage:
 #   chmod +x install.sh && ./install.sh
@@ -23,7 +24,7 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_NAME="ws_pluginmgr.so"
-CURRENT_VERSION="1.0.1"
+CURRENT_VERSION="1.0.2"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -58,7 +59,7 @@ printf "Checking prerequisites...\n\n"
 # --- Verify installer binaries ---
 printf "  Plugin binaries in this installer:\n"
 BINARIES_OK=1
-for ws in ws40 ws42 ws44 ws46; do
+for ws in ws40 ws42 ws44 ws46 ws50; do
     f="$SCRIPT_DIR/v.${CURRENT_VERSION}/ws_pluginmgr-${ws}.so"
     if [ -f "$f" ]; then
         sz=$(ls -lh "$f" | awk '{print $5}')
@@ -138,7 +139,7 @@ if [ -z "$WS_VERSION" ]; then
         SONAME=$(readlink -f "$lib" 2>/dev/null | grep -oE 'libwireshark\.so\.[0-9]+' | grep -oE '[0-9]+$')
         case "$SONAME" in
             16) WS_VERSION="4.0.0" ;; 17) WS_VERSION="4.2.0" ;;
-            18) WS_VERSION="4.4.0" ;; 19) WS_VERSION="4.6.0" ;;
+            18) WS_VERSION="4.4.0" ;; 19) WS_VERSION="4.6.0" ;; 20) WS_VERSION="5.0.0" ;;
         esac
         if [ -n "$WS_VERSION" ]; then
             printf "    ${GREEN}[FOUND]${NC}   %s (soname .%s)  →  %s\n" "$lib" "$SONAME" "$WS_VERSION"
@@ -149,7 +150,7 @@ fi
 
 if [ -z "$WS_VERSION" ]; then
     printf "\n  ${YELLOW}[WARN] Could not detect Wireshark version automatically.${NC}\n"
-    printf "  Enter Wireshark major.minor version (e.g., 4.0, 4.2, 4.6): "
+    printf "  Enter Wireshark major.minor version (e.g., 4.0, 4.2, 4.6, 5.0): "
     read -r WS_VERSION_INPUT
     WS_VERSION="${WS_VERSION_INPUT}.0"
 fi
@@ -158,16 +159,17 @@ WS_MAJOR=$(printf "%s" "$WS_VERSION" | cut -d. -f1)
 WS_MINOR=$(printf "%s" "$WS_VERSION" | cut -d. -f2)
 
 # --- Select binary tag ---
-case "$WS_MINOR" in
-    0) WS_TAG="ws40"; WS_LABEL="Wireshark 4.0.x (built against 4.0.17)" ;;
-    2) WS_TAG="ws42"; WS_LABEL="Wireshark 4.2.x (built against 4.2.14)" ;;
-    4) WS_TAG="ws44"; WS_LABEL="Wireshark 4.4.x (built against 4.4.14)" ;;
-    6) WS_TAG="ws46"; WS_LABEL="Wireshark 4.6.x (built against 4.6.5)"  ;;
+case "$WS_MAJOR.$WS_MINOR" in
+    4.0) WS_TAG="ws40"; WS_LABEL="Wireshark 4.0.x (built against 4.0.17)" ;;
+    4.2) WS_TAG="ws42"; WS_LABEL="Wireshark 4.2.x (built against 4.2.14)" ;;
+    4.4) WS_TAG="ws44"; WS_LABEL="Wireshark 4.4.x (built against 4.4.14)" ;;
+    4.6) WS_TAG="ws46"; WS_LABEL="Wireshark 4.6.x (built against 4.6.5)"  ;;
+    5.0) WS_TAG="ws50"; WS_LABEL="Wireshark 5.0.x (built against 5.0.0)"  ;;
     *)
         printf "\n${RED}Unsupported Wireshark version: %s.%s${NC}\n" "$WS_MAJOR" "$WS_MINOR"
-        printf "Supported: 4.0.x, 4.2.x, 4.4.x, 4.6.x\n\n"
+        printf "Supported: 4.0.x, 4.2.x, 4.4.x, 4.6.x, 5.0.x\n\n"
         printf "Force-install a binary anyway?\n"
-        printf "  1) 4.0.x binary\n  2) 4.2.x binary\n  3) 4.4.x binary\n  4) 4.6.x binary\n  q) Quit\n"
+        printf "  1) 4.0.x binary\n  2) 4.2.x binary\n  3) 4.4.x binary\n  4) 4.6.x binary\n  5) 5.0.x binary\n  q) Quit\n"
         printf "Choice [q]: "
         read -r MC
         case "$MC" in
@@ -175,11 +177,19 @@ case "$WS_MINOR" in
             2) WS_TAG="ws42"; WS_LABEL="Wireshark 4.2.x (FORCED)" ;;
             3) WS_TAG="ws44"; WS_LABEL="Wireshark 4.4.x (FORCED)" ;;
             4) WS_TAG="ws46"; WS_LABEL="Wireshark 4.6.x (FORCED)" ;;
+            5) WS_TAG="ws50"; WS_LABEL="Wireshark 5.0.x (FORCED)" ;;
             *) printf "Installation cancelled.\n"; exit 1 ;;
         esac
         printf "${YELLOW}Warning: Installing binary for a non-matching version.${NC}\n"
         ;;
 esac
+
+# Wireshark 5.x loads menu plugins as UI plugins from <version>/ui; 4.x from <version>/epan.
+if [ "$WS_TAG" = "ws50" ]; then
+    PLUGIN_KIND="ui";   OTHER_KIND="epan"; WS_MAJOR=5; WS_MINOR=0
+else
+    PLUGIN_KIND="epan"; OTHER_KIND="ui";   WS_MAJOR=4; WS_MINOR=${WS_TAG#ws4}
+fi
 
 # --- Determine plugin directory ---
 printf "\n  Searching for plugin directory:\n"
@@ -191,8 +201,8 @@ for dir in /usr/lib/x86_64-linux-gnu/wireshark/plugins/* \
     [ -d "$dir" ] || continue
     DIRNAME=$(basename "$dir")
     if printf "%s" "$DIRNAME" | grep -qE '^[0-9]+[-\.][0-9]+$'; then
-        DIR_MINOR=$(printf "%s" "$DIRNAME" | sed 's/[^0-9]/ /g' | awk '{print $2}')
-        if [ "$DIR_MINOR" = "$WS_MINOR" ]; then
+        DIR_MINOR=$(printf "%s" "$DIRNAME" | sed 's/[^0-9]/ /g' | awk '{print $1"."$2}')
+        if [ "$DIR_MINOR" = "$WS_MAJOR.$WS_MINOR" ]; then
             printf "    ${GREEN}[MATCH]${NC}   %s\n" "$dir"
             PLUGIN_PATH_ID="$DIRNAME"; break
         else
@@ -205,7 +215,7 @@ if [ -z "$PLUGIN_PATH_ID" ]; then
     printf "    ${YELLOW}No existing plugin dir found; will create: %s${NC}\n" "$PLUGIN_PATH_ID"
 fi
 
-INSTALL_DIR="$HOME/.local/lib/wireshark/plugins/$PLUGIN_PATH_ID/epan"
+INSTALL_DIR="$HOME/.local/lib/wireshark/plugins/$PLUGIN_PATH_ID/$PLUGIN_KIND"
 
 # --- Detect currently installed ---
 printf "\n  Checking for existing WS-PluginManager installation:\n"
@@ -213,9 +223,9 @@ INSTALLED_PATH=""
 INSTALLED_VERSION=""
 for search_dir in \
     "$INSTALL_DIR" \
-    "/usr/lib/x86_64-linux-gnu/wireshark/plugins/$PLUGIN_PATH_ID/epan" \
-    "/usr/lib64/wireshark/plugins/$PLUGIN_PATH_ID/epan" \
-    "/usr/lib/wireshark/plugins/$PLUGIN_PATH_ID/epan"; do
+    "/usr/lib/x86_64-linux-gnu/wireshark/plugins/$PLUGIN_PATH_ID/$PLUGIN_KIND" \
+    "/usr/lib64/wireshark/plugins/$PLUGIN_PATH_ID/$PLUGIN_KIND" \
+    "/usr/lib/wireshark/plugins/$PLUGIN_PATH_ID/$PLUGIN_KIND"; do
     [ -n "$search_dir" ] || continue
     if [ -f "$search_dir/$PLUGIN_NAME" ]; then
         INSTALLED_VERSION=$(strings "$search_dir/$PLUGIN_NAME" 2>/dev/null \
@@ -291,9 +301,9 @@ case "$ACTION" in
         # Uninstall: look in all likely dirs
         FOUND_ANY=0
         for search_dir in \
-            "$HOME/.local/lib/wireshark/plugins"/*/epan \
-            /usr/lib/x86_64-linux-gnu/wireshark/plugins/*/epan \
-            /usr/lib64/wireshark/plugins/*/epan; do
+            "$HOME/.local/lib/wireshark/plugins"/*/epan "$HOME/.local/lib/wireshark/plugins"/*/ui \
+            /usr/lib/x86_64-linux-gnu/wireshark/plugins/*/epan /usr/lib/x86_64-linux-gnu/wireshark/plugins/*/ui \
+            /usr/lib64/wireshark/plugins/*/epan /usr/lib64/wireshark/plugins/*/ui; do
             TARGET="$search_dir/$PLUGIN_NAME"
             if [ -f "$TARGET" ]; then
                 printf "  Remove: ${CYAN}%s${NC}\n" "$TARGET"
@@ -331,6 +341,14 @@ printf "\n${BLUE}Installing to: %s${NC}\n" "$INSTALL_DIR"
 mkdir -p "$INSTALL_DIR"
 cp "$PLUGIN_FILE" "$INSTALL_DIR/$PLUGIN_NAME"
 chmod 644 "$INSTALL_DIR/$PLUGIN_NAME"
+
+STRAY="$HOME/.local/lib/wireshark/plugins/$PLUGIN_PATH_ID/$OTHER_KIND/$PLUGIN_NAME"
+if [ -f "$STRAY" ]; then
+    printf "\n${YELLOW}Found a copy in the wrong folder for Wireshark %s.%s:${NC}\n  %s\n" "$WS_MAJOR" "$WS_MINOR" "$STRAY"
+    printf "Remove it? [Y/n]: "
+    read -r RM_STRAY
+    if [ "$RM_STRAY" != "n" ] && [ "$RM_STRAY" != "N" ]; then rm -f "$STRAY" && printf "  ${GREEN}✓${NC} Removed\n"; fi
+fi
 
 if [ -f "$INSTALL_DIR/$PLUGIN_NAME" ]; then
     printf "\n"

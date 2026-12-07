@@ -4,16 +4,17 @@
 # =============================================================================
 #
 # Supports:
-#   - Installing v.1.0.1 (current release)
+#   - Installing v.1.0.2 (current release)
 #   - Detecting an already-installed version
 #   - Upgrading and uninstalling
 #
 # The universal binary works on both Intel (x86_64) and Apple Silicon (arm64).
-# Requires Wireshark 4.6.x (macOS binary is built against WS 4.6.x).
+# Requires Wireshark 4.6.x or 5.0.x (one binary per series).
 #
 # Plugin directory:
-#   Personal:   ~/.local/lib/wireshark/plugins/<version>/epan/
-#   App bundle: /Applications/Wireshark.app/Contents/PlugIns/wireshark/<version>/epan/
+#   Personal:   ~/.local/lib/wireshark/plugins/<version>/<type>/
+#   App bundle: /Applications/Wireshark.app/Contents/PlugIns/wireshark/<version>/<type>/
+#   <type> is "epan" on Wireshark 4.x and "ui" on Wireshark 5.x (UI plugin).
 #
 # Usage:
 #   chmod +x install.sh && ./install.sh
@@ -23,7 +24,7 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_NAME="ws_pluginmgr.so"
-CURRENT_VERSION="1.0.1"
+CURRENT_VERSION="1.0.2"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -38,7 +39,7 @@ printf "\n"
 printf "${BLUE}╔══════════════════════════════════════════════════╗${NC}\n"
 printf "${BLUE}║   WS-PluginManager Installer for macOS           ║${NC}\n"
 printf "${BLUE}║   Universal Binary (Intel + Apple Silicon)       ║${NC}\n"
-printf "${BLUE}║   v.1.0.1  —  requires Wireshark 4.6.x           ║${NC}\n"
+printf "${BLUE}║   v.1.0.2  —  Wireshark 4.6.x / 5.0.x          ║${NC}\n"
 printf "${BLUE}╚══════════════════════════════════════════════════╝${NC}\n"
 printf "\n"
 
@@ -72,8 +73,15 @@ WS_MAJOR=$(printf "%s" "$WS_VERSION" | cut -d. -f1)
 WS_MINOR=$(printf "%s" "$WS_VERSION" | cut -d. -f2)
 printf "${GREEN}✓${NC} Wireshark version: ${CYAN}%s${NC}\n" "$WS_VERSION"
 
-if [ "$WS_MAJOR" != "4" ] || [ "$WS_MINOR" != "6" ]; then
-    printf "\n${YELLOW}Warning: This binary was built against Wireshark 4.6.x.${NC}\n"
+# Wireshark 5.x loads menu plugins as UI plugins from <version>/ui; 4.x from <version>/epan.
+if [ "$WS_MAJOR" -ge 5 ] 2>/dev/null; then
+    PLUGIN_KIND="ui";   OTHER_KIND="epan"; BIN_NAME="ws_pluginmgr-ws50.so"
+else
+    PLUGIN_KIND="epan"; OTHER_KIND="ui";   BIN_NAME="ws_pluginmgr.so"
+fi
+
+if [ "$WS_MAJOR.$WS_MINOR" != "4.6" ] && [ "$WS_MAJOR.$WS_MINOR" != "5.0" ]; then
+    printf "\n${YELLOW}Warning: The binaries are built against Wireshark 4.6.x and 5.0.x.${NC}\n"
     printf "  Your version: ${YELLOW}%s${NC} — the plugin may fail to load.\n" "$WS_VERSION"
     printf "  Install anyway? [y/N]: "
     read -r FORCE
@@ -109,10 +117,12 @@ fi
 
 [ -z "$PLUGIN_PATH_ID" ] && PLUGIN_PATH_ID="${WS_MAJOR}-${WS_MINOR}"
 
-PERSONAL_PLUGIN_DIR="$HOME/.local/lib/wireshark/plugins/$PLUGIN_PATH_ID/epan"
+PERSONAL_PLUGIN_DIR="$HOME/.local/lib/wireshark/plugins/$PLUGIN_PATH_ID/$PLUGIN_KIND"
 SYSTEM_PLUGIN_DIR=""
 [ -n "$WIRESHARK_APP" ] && \
-    SYSTEM_PLUGIN_DIR="$WIRESHARK_APP/Contents/PlugIns/wireshark/$PLUGIN_PATH_ID/epan"
+    SYSTEM_PLUGIN_DIR="$WIRESHARK_APP/Contents/PlugIns/wireshark/$PLUGIN_PATH_ID/$PLUGIN_KIND"
+# A copy in the other type folder (e.g. epan left over after upgrading to WS 5) never loads correctly.
+STRAY_COPY="$HOME/.local/lib/wireshark/plugins/$PLUGIN_PATH_ID/$OTHER_KIND/$PLUGIN_NAME"
 
 # --- Detect currently installed version ---
 printf "\n  Checking for existing WS-PluginManager installation:\n"
@@ -179,7 +189,7 @@ case "$ACTION" in
 esac
 
 # --- Binary check ---
-PLUGIN_FILE="$SCRIPT_DIR/v.${CURRENT_VERSION}/$PLUGIN_NAME"
+PLUGIN_FILE="$SCRIPT_DIR/v.${CURRENT_VERSION}/$BIN_NAME"
 if [ ! -f "$PLUGIN_FILE" ]; then
     printf "${RED}Error: Binary not found: %s${NC}\n" "$PLUGIN_FILE"
     exit 1
@@ -220,6 +230,16 @@ else
     mkdir -p "$INSTALL_DIR"
     cp "$PLUGIN_FILE" "$INSTALL_DIR/$PLUGIN_NAME"
     chmod 644 "$INSTALL_DIR/$PLUGIN_NAME"
+fi
+
+# --- Remove a copy in the wrong type folder ---
+if [ -f "$STRAY_COPY" ]; then
+    printf "\n${YELLOW}Found a copy in the wrong folder for Wireshark %s:${NC}\n  %s\n" "$WS_MAJOR.$WS_MINOR" "$STRAY_COPY"
+    printf "Remove it? [Y/n]: "
+    read -r RM_STRAY
+    if [ "$RM_STRAY" != "n" ] && [ "$RM_STRAY" != "N" ]; then
+        rm -f "$STRAY_COPY" && printf "  ${GREEN}✓${NC} Removed\n"
+    fi
 fi
 
 # --- Done ---
