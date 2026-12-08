@@ -4,6 +4,23 @@ All notable changes to WS-PluginManager are documented here.
 
 ---
 
+## v.1.0.3 — 2026-12-08
+
+### Added
+- **Status column.** Each plugin shows *Active*, *Disabled* or *Not loaded*. A tooltip gives the reason a file is not loaded: it sits in another Wireshark version's folder, the folder uses the wrong separator (`4-6` vs `4.6`), it is in `ui/` on Wireshark 4.x or in the wrong type folder, it is a `.dylib`, it is a hidden Lua file, Wireshark skips it as a duplicate name, or it is in a folder Wireshark never reads. The search box also matches the status.
+- The plugin list includes `~/.config/wireshark/plugins` (or `$XDG_CONFIG_HOME`), which Wireshark 4.x and 5.x still read Lua plugins from. Lua plugins nested more than one folder deep are found too.
+- Installers (Linux, macOS): find Wireshark builds outside PATH: `~/.local/opt/*/bin`, `/opt/*/bin`, launchers in `~/.local/bin`, and on macOS any `Wireshark*.app` in `/Applications` or `~/Applications` plus Homebrew. When several Wireshark versions are installed, the installer asks which one to use. New options `--wireshark <path>` and `--help`.
+
+### Changed
+- `~/Library/Application Support/Wireshark/plugins` (macOS) is still listed, but marked *Not loaded*: no Wireshark version reads that folder.
+- Installers check every Wireshark plugin folder they find, including the global folder of a build in your home folder. Uninstall removes copies from all of them, `.disabled` copies included; the macOS installer lists them first and asks once.
+
+### Fixed
+- Linux installer: always installs to `<major>.<minor>` (e.g. `4.6/`). It could pick an existing `4-6` folder, which Wireshark on Linux never loads.
+- macOS installer: always installs to `<major>-<minor>` (e.g. `4-6/`), the only folder name any macOS build of Wireshark loads.
+
+---
+
 ## v.1.0.2 — 2026-12-07
 
 ### Added

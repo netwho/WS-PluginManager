@@ -4,7 +4,7 @@
   <img src="WS-PluginManager.png" alt="WS-PluginManager Logo" width="256">
 </p>
 
-[![Version](https://img.shields.io/badge/version-1.0.2-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.3-blue.svg)](CHANGELOG.md)
 [![License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-blue.svg)](LICENSE)
 [![Wireshark](https://img.shields.io/badge/Wireshark-4.0.x%20%7C%204.2.x%20%7C%204.4.x%20%7C%204.6.x%20%7C%205.0.x-1679A7.svg)](https://www.wireshark.org/)
 [![macOS](https://img.shields.io/badge/macOS-Universal%20Binary-000000.svg?logo=apple)](installer/macos-universal/)
@@ -39,12 +39,13 @@ WS-PluginManager works by renaming unused plugin files with a `.disabled` suffix
 
 | Feature | Description |
 |---|---|
-| **Plugin list** | All installed plugins — Name, Language (C / Lua), Type (dissector · tap · filetype · codec), Version, and Directory |
+| **Plugin list** | All installed plugins — Name, Language (C / Lua), Type (dissector · tap · filetype · codec · ui), Version, Status, and Directory |
+| **Load status** | Shows whether the running Wireshark actually loads each file — *Active*, *Disabled*, or *Not loaded* with the reason (other version's folder, wrong folder name or type, duplicate name, folder Wireshark never reads) |
 | **Enable / disable** | Toggle a checkbox: the file is renamed `foo.so` ↔ `foo.so.disabled` — non-destructive, no uninstall |
 | **Lua instant reload** | Lua plugins are re-registered immediately; no Wireshark restart needed |
 | **C plugin banner** | Toggling a compiled plugin shows a restart reminder; changes take effect after restart |
 | **Profiles** | Save, load, and delete named profiles — each profile stores the full enabled/disabled state of every plugin |
-| **Search / filter** | Type to filter the list by name, language, or type in real time |
+| **Search / filter** | Type to filter the list by name, language, type, or status in real time |
 | **Open User Dir** | Opens your personal plugin folder in the system file manager |
 | **Delete** | Permanently remove a plugin file — with confirmation |
 | **Cross-platform** | macOS Universal Binary (Intel + Apple Silicon), Linux x86_64 |
@@ -61,7 +62,7 @@ chmod +x install.sh
 ./install.sh
 ```
 
-Detects your Wireshark version, shows any existing WS-PluginManager installation, and lets you choose between the personal plugin directory (recommended — survives Wireshark updates) or the application bundle.
+Finds every Wireshark on the Mac (`Wireshark*.app` in `/Applications` and `~/Applications`, Homebrew, builds in `~/.local/opt`), asks which one to use when there are several, shows any existing WS-PluginManager installation, and lets you choose between the personal plugin directory (recommended — survives Wireshark updates) or the application bundle.
 
 ### Linux
 
@@ -71,7 +72,7 @@ chmod +x install.sh
 ./install.sh
 ```
 
-Detects your Wireshark version and selects the matching binary automatically (WS 4.0.x through 5.0.x).
+Finds every Wireshark installation (PATH, `~/.local/opt/*/bin`, `/opt/*/bin`, launchers in `~/.local/bin`, then the package manager), asks which one to use when there are several, and selects the matching binary automatically (WS 4.0.x through 5.0.x). For a build in a custom folder, pass it explicitly: `./install.sh --wireshark ~/wireshark-build/bin/tshark`.
 
 ### Windows
 
