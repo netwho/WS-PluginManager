@@ -36,9 +36,12 @@ typedef struct _plugin_entry {
     gboolean      enabled;      /* FALSE when the .disabled suffix is present */
     char         *version;      /* from plugins_get_descriptions(), or NULL */
     char         *type_flags;   /* comma-separated capability string, or NULL */
+    gboolean      loadable;     /* TRUE when the running Wireshark loads it from
+                                 * this location (ignoring the .disabled state) */
+    char         *load_note;    /* why it is not loaded, or NULL */
 } plugin_entry_t;
 
-/* Scan all four plugin directories and return a GPtrArray of plugin_entry_t*.
+/* Scan the plugin directories (personal, legacy Lua, global) and return a GPtrArray of plugin_entry_t*.
  * The array owns the entries; call plugin_scanner_free_all() when done. */
 GPtrArray  *plugin_scanner_scan(void);
 

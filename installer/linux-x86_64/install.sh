@@ -9,6 +9,10 @@
 #   - Detecting an already-installed version
 #   - Upgrading and uninstalling
 #
+# Wireshark search: PATH, /usr/bin, /usr/local/bin, builds in ~/.local/opt/*/bin
+# and /opt/*/bin, launchers in ~/.local/bin (tshark*, wireshark*), then the
+# package manager.  With more than one Wireshark version it asks which to use.
+#
 # Binaries (next to this script):
 #   v.1.0.2/ws_pluginmgr-ws40.so   Wireshark 4.0.x
 #   v.1.0.2/ws_pluginmgr-ws42.so   Wireshark 4.2.x
@@ -18,9 +22,21 @@
 #
 # Usage:
 #   chmod +x install.sh && ./install.sh
+#   ./install.sh --wireshark <tshark, wireshark or launcher | install prefix>
+#       use that Wireshark only (e.g. a build in a custom folder)
 # =============================================================================
 
 set -e
+
+WS_ARG=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --wireshark)   WS_ARG="${2:-}"; shift 2 || shift ;;
+        --wireshark=*) WS_ARG="${1#*=}"; shift ;;
+        -h|--help)     awk 'NR > 4 && /^# =====/ { exit } NR > 4 { sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
+        *) printf "Unknown option: %s  (see --help)\n" "$1"; exit 1 ;;
+    esac
+done
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_NAME="ws_pluginmgr.so"
@@ -81,26 +97,84 @@ extract_dpkg_version() {
     sed 's/^[0-9]*://' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1
 }
 
-WS_VERSION=""
-printf "\n  Searching for Wireshark:\n"
+run_t() { if command -v timeout >/dev/null 2>&1; then timeout 20 "$@"; else "$@"; fi; }
+ws_version_of() {
+    run_t "$1" --version 2>/dev/null </dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true
+}
+# Plugin base folder (no version subfolder) of the installation a binary belongs to
+ws_global_plugins_of() {
+    local b="$1" ts g p
+    for ts in "$b" "$(dirname "$b")/tshark"; do
+        case "$(basename "$ts")" in tshark*) ;; *) continue ;; esac
+        [ -x "$ts" ] || continue
+        g=$(run_t "$ts" -G folders 2>/dev/null </dev/null | awk -F'\t' '/^Global Lua Plugins:/ { print $2; exit }' || true)
+        if [ -n "$g" ]; then printf "%s" "$g"; return 0; fi
+    done
+    p=$(dirname "$(dirname "$(readlink -f "$b")")")
+    for g in "$p/lib/wireshark/plugins" "$p/lib/x86_64-linux-gnu/wireshark/plugins" "$p/lib64/wireshark/plugins"; do
+        if [ -d "$g" ]; then printf "%s" "$g"; return 0; fi
+    done
+    return 0
+}
 
-if command -v tshark >/dev/null 2>&1; then
-    TSHARK_PATH=$(command -v tshark)
-    WS_VERSION=$(tshark --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-    if [ -n "$WS_VERSION" ]; then
-        printf "    ${GREEN}[FOUND]${NC}   tshark at %s  →  version %s\n" "$TSHARK_PATH" "$WS_VERSION"
+WS_CAND=()
+add_cand() { if [ -f "$1" ] && [ -x "$1" ]; then WS_CAND+=("$1"); fi; return 0; }
+if [ -n "$WS_ARG" ]; then
+    if [ -d "$WS_ARG" ]; then
+        for n in tshark wireshark; do add_cand "$WS_ARG/bin/$n"; add_cand "$WS_ARG/$n"; done
     else
-        printf "    ${YELLOW}[found]${NC}   tshark at %s  (could not parse version)\n" "$TSHARK_PATH"
+        add_cand "$WS_ARG"
+    fi
+    if [ ${#WS_CAND[@]} -eq 0 ]; then
+        printf "${RED}No tshark or wireshark found at %s.${NC}\n" "$WS_ARG"; exit 1
     fi
 else
-    printf "    ${GRAY}[not found]${NC} tshark not on PATH\n"
+    IFS=: read -ra PATH_DIRS <<< "$PATH"
+    for d in "${PATH_DIRS[@]}" /usr/bin /usr/local/bin "$HOME"/.local/opt/*/bin /opt/*/bin; do
+        for n in tshark wireshark; do add_cand "$d/$n"; done
+    done
+    for f in "$HOME"/.local/bin/tshark* "$HOME"/.local/bin/wireshark*; do add_cand "$f"; done
 fi
 
-if [ -z "$WS_VERSION" ] && command -v wireshark >/dev/null 2>&1; then
-    WS_PATH=$(command -v wireshark)
-    WS_VERSION=$(wireshark --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-    [ -n "$WS_VERSION" ] && \
-        printf "    ${GREEN}[FOUND]${NC}   wireshark at %s  →  version %s\n" "$WS_PATH" "$WS_VERSION"
+# One entry per major.minor (they share one plugin folder); remember every
+# installation's own global plugin folder for the install / uninstall checks.
+WS_VER=(); WS_BIN=(); EXTRA_ROOTS=(); SEEN_BIN="|"
+printf "\n  Searching for Wireshark:\n"
+for b in "${WS_CAND[@]}"; do
+    r=$(readlink -f "$b")
+    case "$SEEN_BIN" in *"|$r|"*) continue ;; esac
+    SEEN_BIN="$SEEN_BIN$r|"
+    v=$(ws_version_of "$b")
+    if [ -z "$v" ]; then
+        printf "    ${YELLOW}[found]${NC}   %s  (could not read version)\n" "$b"
+        continue
+    fi
+    printf "    ${GREEN}[FOUND]${NC}   %s  →  version %s\n" "$b" "$v"
+    g=$(ws_global_plugins_of "$b")
+    if [ -n "$g" ]; then EXTRA_ROOTS+=("$g"); fi
+    dup=false
+    for i in "${!WS_VER[@]}"; do
+        if [ "${WS_VER[$i]%.*}" = "${v%.*}" ]; then dup=true; fi
+    done
+    if [ "$dup" = false ]; then WS_VER+=("$v"); WS_BIN+=("$b"); fi
+done
+[ ${#WS_CAND[@]} -gt 0 ] || printf "    ${GRAY}[not found]${NC} no tshark / wireshark in PATH, ~/.local/opt, /opt or ~/.local/bin\n"
+
+WS_VERSION=""
+if [ ${#WS_VER[@]} -eq 1 ]; then
+    WS_VERSION="${WS_VER[0]}"
+elif [ ${#WS_VER[@]} -gt 1 ]; then
+    printf "\n  Several Wireshark versions found. Install WS-PluginManager for:\n"
+    for i in "${!WS_VER[@]}"; do
+        printf "    %d) Wireshark %s  (%s)\n" "$((i + 1))" "${WS_VER[$i]}" "${WS_BIN[$i]}"
+    done
+    printf "  Choice [1]: "
+    read -r PICK || PICK=""
+    PICK=${PICK:-1}
+    if ! printf "%s" "$PICK" | grep -qE '^[0-9]+$' || [ "$PICK" -lt 1 ] || [ "$PICK" -gt ${#WS_VER[@]} ]; then
+        printf "${RED}Invalid choice.${NC}\n"; exit 1
+    fi
+    WS_VERSION="${WS_VER[$((PICK - 1))]}"
 fi
 
 if [ -z "$WS_VERSION" ] && command -v dpkg-query >/dev/null 2>&1; then
@@ -192,28 +266,22 @@ else
 fi
 
 # --- Determine plugin directory ---
-printf "\n  Searching for plugin directory:\n"
-PLUGIN_PATH_ID=""
-for dir in /usr/lib/x86_64-linux-gnu/wireshark/plugins/* \
-           /usr/lib64/wireshark/plugins/* \
-           /usr/lib/wireshark/plugins/* \
-           "$HOME/.local/lib/wireshark/plugins"/*; do
-    [ -d "$dir" ] || continue
-    DIRNAME=$(basename "$dir")
-    if printf "%s" "$DIRNAME" | grep -qE '^[0-9]+[-\.][0-9]+$'; then
-        DIR_MINOR=$(printf "%s" "$DIRNAME" | sed 's/[^0-9]/ /g' | awk '{print $1"."$2}')
-        if [ "$DIR_MINOR" = "$WS_MAJOR.$WS_MINOR" ]; then
-            printf "    ${GREEN}[MATCH]${NC}   %s\n" "$dir"
-            PLUGIN_PATH_ID="$DIRNAME"; break
-        else
-            printf "    ${GRAY}[skip]${NC}    %s\n" "$dir"
-        fi
-    fi
-done
-if [ -z "$PLUGIN_PATH_ID" ]; then
-    PLUGIN_PATH_ID="${WS_MAJOR}.${WS_MINOR}"
-    printf "    ${YELLOW}No existing plugin dir found; will create: %s${NC}\n" "$PLUGIN_PATH_ID"
-fi
+# Wireshark on Linux always reads "<major>.<minor>" ("4-6" is only the macOS
+# app bundle's name), so a folder named 4-6 would never be loaded here.
+PLUGIN_PATH_ID="${WS_MAJOR}.${WS_MINOR}"
+
+# Plugin base folders to check for existing copies: personal, distro and
+# /usr/local prefixes, plus the global folder of every Wireshark found above
+# (e.g. a build in ~/.local/opt/<name>/lib/wireshark/plugins).
+PLUGIN_ROOTS=(
+    "$HOME/.local/lib/wireshark/plugins"
+    /usr/lib/x86_64-linux-gnu/wireshark/plugins
+    /usr/lib64/wireshark/plugins
+    /usr/lib/wireshark/plugins
+    /usr/local/lib/wireshark/plugins
+    /usr/local/lib/x86_64-linux-gnu/wireshark/plugins
+    "${EXTRA_ROOTS[@]}"
+)
 
 INSTALL_DIR="$HOME/.local/lib/wireshark/plugins/$PLUGIN_PATH_ID/$PLUGIN_KIND"
 
@@ -221,11 +289,13 @@ INSTALL_DIR="$HOME/.local/lib/wireshark/plugins/$PLUGIN_PATH_ID/$PLUGIN_KIND"
 printf "\n  Checking for existing WS-PluginManager installation:\n"
 INSTALLED_PATH=""
 INSTALLED_VERSION=""
-for search_dir in \
-    "$INSTALL_DIR" \
-    "/usr/lib/x86_64-linux-gnu/wireshark/plugins/$PLUGIN_PATH_ID/$PLUGIN_KIND" \
-    "/usr/lib64/wireshark/plugins/$PLUGIN_PATH_ID/$PLUGIN_KIND" \
-    "/usr/lib/wireshark/plugins/$PLUGIN_PATH_ID/$PLUGIN_KIND"; do
+SEARCH_DIRS=("$INSTALL_DIR"); SEEN_D="|$INSTALL_DIR|"
+for root in "${PLUGIN_ROOTS[@]}"; do
+    d="$root/$PLUGIN_PATH_ID/$PLUGIN_KIND"
+    case "$SEEN_D" in *"|$d|"*) continue ;; esac
+    SEEN_D="$SEEN_D$d|"; SEARCH_DIRS+=("$d")
+done
+for search_dir in "${SEARCH_DIRS[@]}"; do
     [ -n "$search_dir" ] || continue
     if [ -f "$search_dir/$PLUGIN_NAME" ]; then
         INSTALLED_VERSION=$(strings "$search_dir/$PLUGIN_NAME" 2>/dev/null \
@@ -300,17 +370,22 @@ case "$ACTION" in
     u|U)
         # Uninstall: look in all likely dirs
         FOUND_ANY=0
-        for search_dir in \
-            "$HOME/.local/lib/wireshark/plugins"/*/epan "$HOME/.local/lib/wireshark/plugins"/*/ui \
-            /usr/lib/x86_64-linux-gnu/wireshark/plugins/*/epan /usr/lib/x86_64-linux-gnu/wireshark/plugins/*/ui \
-            /usr/lib64/wireshark/plugins/*/epan /usr/lib64/wireshark/plugins/*/ui; do
-            TARGET="$search_dir/$PLUGIN_NAME"
-            if [ -f "$TARGET" ]; then
-                printf "  Remove: ${CYAN}%s${NC}\n" "$TARGET"
-                rm -f "$TARGET"
-                printf "  ${GREEN}✓ Removed.${NC}\n"
-                FOUND_ANY=1
-            fi
+        SEEN_T="|"
+        for root in "${PLUGIN_ROOTS[@]}"; do
+            for search_dir in "$root"/*/epan "$root"/*/ui; do
+                for TARGET in "$search_dir/$PLUGIN_NAME" "$search_dir/$PLUGIN_NAME.disabled"; do
+                    [ -f "$TARGET" ] || continue
+                    case "$SEEN_T" in *"|$TARGET|"*) continue ;; esac
+                    SEEN_T="$SEEN_T$TARGET|"
+                    printf "  Remove: ${CYAN}%s${NC}\n" "$TARGET"
+                    if rm -f "$TARGET" 2>/dev/null && [ ! -e "$TARGET" ]; then
+                        printf "  ${GREEN}✓ Removed.${NC}\n"
+                        FOUND_ANY=1
+                    else
+                        printf "  ${YELLOW}Could not remove (permissions?) — try: sudo rm %s${NC}\n" "$TARGET"
+                    fi
+                done
+            done
         done
         if [ "$FOUND_ANY" = "0" ]; then
             printf "\n${YELLOW}WS-PluginManager is not currently installed.${NC}\n"

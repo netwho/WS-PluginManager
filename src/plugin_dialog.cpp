@@ -29,8 +29,9 @@ enum Column {
     COL_LANG    = 1,
     COL_TYPE    = 2,
     COL_VERSION = 3,
-    COL_DIR     = 4,
-    COL_COUNT   = 5
+    COL_STATUS  = 4,
+    COL_DIR     = 5,
+    COL_COUNT   = 6
 };
 
 static const int ENTRY_ROLE = Qt::UserRole;
@@ -135,12 +136,13 @@ PluginDialog::PluginDialog(QWidget *parent)
     /* ---- Plugin tree ---- */
     m_tree = new QTreeWidget(this);
     m_tree->setColumnCount(COL_COUNT);
-    m_tree->setHeaderLabels({"Plugin Name", "Lang", "Type", "Version", "Directory"});
+    m_tree->setHeaderLabels({"Plugin Name", "Lang", "Type", "Version", "Status", "Directory"});
     m_tree->header()->setStretchLastSection(true);
     m_tree->header()->setSectionResizeMode(COL_NAME,    QHeaderView::Interactive);
     m_tree->header()->setSectionResizeMode(COL_LANG,    QHeaderView::ResizeToContents);
     m_tree->header()->setSectionResizeMode(COL_TYPE,    QHeaderView::Interactive);
     m_tree->header()->setSectionResizeMode(COL_VERSION, QHeaderView::ResizeToContents);
+    m_tree->header()->setSectionResizeMode(COL_STATUS,  QHeaderView::ResizeToContents);
     m_tree->setRootIsDecorated(true);
     m_tree->setAlternatingRowColors(true);
     m_tree->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -250,6 +252,26 @@ void PluginDialog::buildTree(GPtrArray *plugins)
     }
 }
 
+/* Status column: "Active", "Disabled", or "Not loaded" with the reason as
+ * tooltip.  Not-loaded files sit in a folder the running Wireshark ignores
+ * (other version, wrong type folder, legacy location, shadowed duplicate). */
+static void applyStatus(QTreeWidgetItem *item, const plugin_entry_t *entry)
+{
+    if (!entry->loadable) {
+        item->setText(COL_STATUS, "Not loaded");
+        QString note = entry->load_note ? QString::fromUtf8(entry->load_note)
+                                        : QString("not loaded by this Wireshark");
+        item->setToolTip(COL_STATUS, note);
+        item->setForeground(COL_STATUS, QBrush(QColor(200, 110, 0)));
+    } else if (!entry->enabled) {
+        item->setText(COL_STATUS, "Disabled");
+        item->setToolTip(COL_STATUS, "Renamed to *.disabled — not loaded");
+    } else {
+        item->setText(COL_STATUS, "Active");
+        item->setToolTip(COL_STATUS, "Loaded by this Wireshark");
+    }
+}
+
 QTreeWidgetItem *PluginDialog::addPluginItem(QTreeWidgetItem *parent,
                                               plugin_entry_t *entry)
 {
@@ -292,6 +314,8 @@ QTreeWidgetItem *PluginDialog::addPluginItem(QTreeWidgetItem *parent,
                        ? QColor(0, 130, 0) : QColor(0, 80, 200);
     item->setForeground(COL_LANG, QBrush(langColor));
 
+    applyStatus(item, entry);
+
     return item;
 }
 
@@ -326,6 +350,7 @@ void PluginDialog::onItemChanged(QTreeWidgetItem *item, int column)
     QColor langColor = (entry->lang == PLUGIN_LANG_LUA)
                        ? QColor(0, 130, 0) : QColor(0, 80, 200);
     item->setForeground(COL_LANG, QBrush(langColor));
+    applyStatus(item, entry);
     m_inhibitSignals = false;
 
     if (entry->lang == PLUGIN_LANG_C)
@@ -531,7 +556,8 @@ void PluginDialog::applySearchFilter(const QString &text)
             bool match = text.isEmpty()
                 || child->text(COL_NAME).toLower().contains(lower)
                 || child->text(COL_LANG).toLower().contains(lower)
-                || child->text(COL_TYPE).toLower().contains(lower);
+                || child->text(COL_TYPE).toLower().contains(lower)
+                || child->text(COL_STATUS).toLower().contains(lower);
             child->setHidden(!match);
         }
     }
