@@ -4,7 +4,7 @@
 # =============================================================================
 #
 # Supports:
-#   - Installing v.1.0.2 (current release)
+#   - Installing v.1.0.3 (current release)
 #   - Detecting an already-installed version
 #   - Upgrading and uninstalling
 #
@@ -43,7 +43,7 @@ done
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_NAME="ws_pluginmgr.so"
-CURRENT_VERSION="1.0.2"
+CURRENT_VERSION="1.0.3"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -58,7 +58,7 @@ printf "\n"
 printf "${BLUE}╔══════════════════════════════════════════════════╗${NC}\n"
 printf "${BLUE}║   WS-PluginManager Installer for macOS           ║${NC}\n"
 printf "${BLUE}║   Universal Binary (Intel + Apple Silicon)       ║${NC}\n"
-printf "${BLUE}║   v.1.0.2  —  Wireshark 4.6.x / 5.0.x          ║${NC}\n"
+printf "${BLUE}║   v.1.0.3  —  Wireshark 4.6.x / 5.0.x          ║${NC}\n"
 printf "${BLUE}╚══════════════════════════════════════════════════╝${NC}\n"
 printf "\n"
 

@@ -37,7 +37,7 @@ static void pin_dso(void)
  * to detect which version is currently installed.
  * Keep in sync with set_module_info() in CMakeLists.txt.
  */
-const char ws_pluginmgr_version_tag[] = "ws_pluginmgr 1.0.2";
+const char ws_pluginmgr_version_tag[] = "ws_pluginmgr 1.0.3";
 
 static int proto_pluginmgr = -1;
 static ext_menu_t *pluginmgr_menu = NULL;

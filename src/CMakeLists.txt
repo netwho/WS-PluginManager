@@ -4,7 +4,7 @@
 include(WiresharkPlugin)
 
 # Plugin name and version info (major minor micro extra)
-set_module_info(ws_pluginmgr 1 0 2 0)
+set_module_info(ws_pluginmgr 1 0 3 0)
 
 # Wireshark 5.0 moved the menu / plugin_if API into libuiqt_plugin and added a
 # dedicated UI plugin type (installed to plugins/<ver>/ui instead of .../epan).

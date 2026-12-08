@@ -4,7 +4,7 @@
 # =============================================================================
 #
 # Supports:
-#   - Installing v.1.0.2 (current release)
+#   - Installing v.1.0.3 (current release)
 #   - Auto-detecting Wireshark version (4.0.x, 4.2.x, 4.4.x, 4.6.x, 5.0.x)
 #   - Detecting an already-installed version
 #   - Upgrading and uninstalling
@@ -14,11 +14,11 @@
 # package manager.  With more than one Wireshark version it asks which to use.
 #
 # Binaries (next to this script):
-#   v.1.0.2/ws_pluginmgr-ws40.so   Wireshark 4.0.x
-#   v.1.0.2/ws_pluginmgr-ws42.so   Wireshark 4.2.x
-#   v.1.0.2/ws_pluginmgr-ws44.so   Wireshark 4.4.x
-#   v.1.0.2/ws_pluginmgr-ws46.so   Wireshark 4.6.x
-#   v.1.0.2/ws_pluginmgr-ws50.so   Wireshark 5.0.x (UI plugin, installed to plugins/5.0/ui)
+#   v.1.0.3/ws_pluginmgr-ws40.so   Wireshark 4.0.x
+#   v.1.0.3/ws_pluginmgr-ws42.so   Wireshark 4.2.x
+#   v.1.0.3/ws_pluginmgr-ws44.so   Wireshark 4.4.x
+#   v.1.0.3/ws_pluginmgr-ws46.so   Wireshark 4.6.x
+#   v.1.0.3/ws_pluginmgr-ws50.so   Wireshark 5.0.x (UI plugin, installed to plugins/5.0/ui)
 #
 # Usage:
 #   chmod +x install.sh && ./install.sh
@@ -40,7 +40,7 @@ done
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_NAME="ws_pluginmgr.so"
-CURRENT_VERSION="1.0.2"
+CURRENT_VERSION="1.0.3"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -54,7 +54,7 @@ printf "\n"
 printf "${BLUE}╔══════════════════════════════════════════════════╗${NC}\n"
 printf "${BLUE}║   WS-PluginManager Installer for Linux           ║${NC}\n"
 printf "${BLUE}║   x86_64 (64-bit Intel/AMD)                      ║${NC}\n"
-printf "${BLUE}║   Supports Wireshark 4.0.x / 4.2.x / 4.4.x / 4.6.x ║${NC}\n"
+printf "${BLUE}║   Wireshark 4.0 / 4.2 / 4.4 / 4.6 / 5.0          ║${NC}\n"
 printf "${BLUE}╚══════════════════════════════════════════════════╝${NC}\n"
 printf "\n"
 

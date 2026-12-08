@@ -3,7 +3,7 @@
 # =============================================================================
 #
 # Supports:
-#   - Installing v.1.0.2 (current release)
+#   - Installing v.1.0.3 (current release)
 #   - Detecting an already-installed version
 #   - Upgrading and uninstalling
 #
@@ -23,13 +23,13 @@ $ErrorActionPreference = "Stop"
 
 $ScriptDir      = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PluginName     = "ws_pluginmgr.dll"
-$CurrentVersion = "1.0.2"
+$CurrentVersion = "1.0.3"
 
 Write-Host ""
 Write-Host "===========================================================" -ForegroundColor Cyan
 Write-Host "      WS-PluginManager Installer for Windows               " -ForegroundColor Cyan
 Write-Host "      x86_64 (64-bit Intel/AMD)                            " -ForegroundColor Cyan
-Write-Host "      v.1.0.2  --  Wireshark 4.6.x / 5.0.x                " -ForegroundColor Cyan
+Write-Host "      v.1.0.3  --  Wireshark 4.6.x / 5.0.x                " -ForegroundColor Cyan
 Write-Host "===========================================================" -ForegroundColor Cyan
 Write-Host ""
 
