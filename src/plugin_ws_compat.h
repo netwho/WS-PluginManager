@@ -36,12 +36,21 @@
        wtap_open_offline((f), (t), (e), (ei), (r), PLUGIN_WS_ENV_PREFIX)
 #  define plugin_get_plugins_dir()       get_plugins_dir(PLUGIN_WS_ENV_PREFIX)
 #  define plugin_get_plugins_pers_dir()  get_plugins_pers_dir(PLUGIN_WS_ENV_PREFIX)
+#  define plugin_get_plugins_dir_with_version() \
+       get_plugins_dir_with_version(PLUGIN_WS_ENV_PREFIX)
+#  define plugin_get_plugins_pers_dir_with_version() \
+       get_plugins_pers_dir_with_version(PLUGIN_WS_ENV_PREFIX)
+#  define plugin_get_persconffile_path(f, p) \
+       get_persconffile_path((f), (p), PLUGIN_WS_ENV_PREFIX)
 #  define PLUGIN_WTAP_UNCOMPRESSED       WS_FILE_UNCOMPRESSED
 #else
 #  define plugin_wtap_open_offline(f, t, e, ei, r) \
        wtap_open_offline((f), (t), (e), (ei), (r))
 #  define plugin_get_plugins_dir()       get_plugins_dir()
 #  define plugin_get_plugins_pers_dir()  get_plugins_pers_dir()
+#  define plugin_get_plugins_dir_with_version()      get_plugins_dir_with_version()
+#  define plugin_get_plugins_pers_dir_with_version() get_plugins_pers_dir_with_version()
+#  define plugin_get_persconffile_path(f, p)         get_persconffile_path((f), (p))
 #  define PLUGIN_WTAP_UNCOMPRESSED       WTAP_UNCOMPRESSED
 #endif
 
